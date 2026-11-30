@@ -1,6 +1,7 @@
 package com.tvboxremote.app.data
 
 import android.content.Context
+import com.tvboxremote.app.ir.IrSlot
 import com.tvboxremote.app.ui.AccentChoice
 import com.tvboxremote.app.ui.BackgroundTexture
 import com.tvboxremote.app.ui.ThemeMode
@@ -21,6 +22,9 @@ data class Preferences(
     val theme: ThemeMode = ThemeMode.DARK,
     val accent: AccentChoice = AccentChoice.BLUE,
     val background: BackgroundTexture = BackgroundTexture.GRADIENT,
+    /** The three IR buttons above the D-pad. Default off. They show only if the phone has an IR emitter. */
+    val irButtons: Boolean = false,
+    val irSlots: List<IrSlot> = IrSlot.defaults,
 )
 
 /** What the app keeps between starts: pairings, receiver tokens, the last box, and preferences. */
@@ -41,6 +45,8 @@ class AppStore(context: Context) {
         accent = AccentChoice.entries.firstOrNull { it.name == prefs.getString("p_accent", null) } ?: AccentChoice.BLUE,
         background = BackgroundTexture.entries.firstOrNull { it.name == prefs.getString("p_background", null) }
             ?: BackgroundTexture.GRADIENT,
+        irButtons = prefs.getBoolean("p_ir_on", false),
+        irSlots = IrSlot.defaults.mapIndexed { i, fallback -> IrSlot.decode(prefs.getString("p_ir_$i", null), fallback) },
     )
 
     fun updatePreferences(p: Preferences) {
@@ -54,6 +60,10 @@ class AppStore(context: Context) {
             .putString("p_theme", p.theme.name)
             .putString("p_accent", p.accent.name)
             .putString("p_background", p.background.name)
+            .putBoolean("p_ir_on", p.irButtons)
+            .apply {
+                p.irSlots.forEachIndexed { i, slot -> putString("p_ir_$i", slot.encode()) }
+            }
             .apply()
         _preferences.value = p
     }

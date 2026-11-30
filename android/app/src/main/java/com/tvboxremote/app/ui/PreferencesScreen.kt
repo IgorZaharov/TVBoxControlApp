@@ -95,12 +95,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import com.tvboxremote.app.R
 import com.tvboxremote.app.data.Preferences
+import androidx.compose.material.icons.filled.SettingsRemote
 
-/** Preferences: five matte glass cards on the remote background (docs/UI_SPEC.md, "Preferences"). */
+/** Preferences: six matte glass cards on the remote background (docs/UI_SPEC.md, "Preferences"). */
 @Composable
 fun PreferencesScreen(
     prefs: Preferences,
     onChange: (Preferences) -> Unit,
+    hasIrEmitter: Boolean,
+    onIrProgram: (Int) -> Unit,
     onControllerLayout: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -144,6 +147,9 @@ fun PreferencesScreen(
                     onChange(prefs.copy(keepScreenOn = it))
                 }
             }
+
+            SectionTitle(R.string.prefs_section_ir)
+            GlassCard { IrSection(prefs, onChange, hasIrEmitter, onIrProgram) }
 
             SectionTitle(R.string.prefs_section_pointer)
             GlassCard {
@@ -254,12 +260,19 @@ private fun RowTexts(title: String, detail: String?, modifier: Modifier = Modifi
 
 /** A row with a switch. A tap anywhere on the row toggles the switch. */
 @Composable
-private fun ToggleRow(icon: ImageVector, @StringRes title: Int, @StringRes detail: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(
+    icon: ImageVector,
+    @StringRes title: Int,
+    @StringRes detail: Int,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -268,7 +281,7 @@ private fun ToggleRow(icon: ImageVector, @StringRes title: Int, @StringRes detai
         RowTexts(stringResource(title), stringResource(detail), Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Switch(
-            checked = checked, onCheckedChange = null,
+            checked = checked, onCheckedChange = null, enabled = enabled,
             colors = SwitchDefaults.colors(checkedTrackColor = Palette.accent, checkedThumbColor = Palette.onAccent),
         )
     }
@@ -316,6 +329,54 @@ private fun NavRow(icon: ImageVector, title: String, detail: String, onClick: ()
         Spacer(Modifier.width(14.dp))
         RowTexts(title, detail, Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Palette.muted)
+    }
+}
+
+// ---------------------------------------------------------------- IR buttons
+
+/**
+ * IR buttons (docs/UI_SPEC.md, "IR buttons"): the switch, and when it is on, one row for each of the three
+ * buttons. A tap on a button row opens its dialog: the icon and Program. A phone with no IR emitter
+ * shows the switch off and disabled, with the reason.
+ */
+@Composable
+private fun IrSection(prefs: Preferences, onChange: (Preferences) -> Unit, hasEmitter: Boolean, onProgram: (Int) -> Unit) {
+    var dialog by rememberSaveable { mutableStateOf<Int?>(null) }
+    ToggleRow(
+        Icons.Filled.SettingsRemote, R.string.prefs_ir_buttons,
+        if (hasEmitter) R.string.prefs_ir_buttons_detail else R.string.ir_no_emitter,
+        checked = prefs.irButtons && hasEmitter, enabled = hasEmitter,
+    ) { onChange(prefs.copy(irButtons = it)) }
+    if (!prefs.irButtons || !hasEmitter) return
+    prefs.irSlots.forEachIndexed { i, slot ->
+        Hairline()
+        val title = stringResource(R.string.ir_button_title, i + 1)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .clickable(role = Role.Button) { dialog = i }
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IrIconTile(slot.icon)
+            Spacer(Modifier.width(14.dp))
+            RowTexts(title, irSlotSummary(slot), Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Palette.muted)
+        }
+    }
+    val index = dialog
+    val slot = index?.let { prefs.irSlots.getOrNull(it) }
+    if (index != null && slot != null) {
+        IrSlotDialog(
+            index = index,
+            slot = slot,
+            onIcon = { icon ->
+                onChange(prefs.copy(irSlots = prefs.irSlots.toMutableList().also { it[index] = slot.copy(icon = icon) }))
+            },
+            onProgram = { dialog = null; onProgram(index) },
+            onDismiss = { dialog = null },
+        )
     }
 }
 

@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store art</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<!--
+  Store art for the App Store and Google Play.
+  build_store_art.py opens this page in headless Edge with ?art=<name>&lang=<en|uk>
+  and saves a screenshot. Open it in a browser with the same query to preview one image.
+  The phone screens follow docs/UI_SPEC.md. To use a real capture instead of a drawn screen,
+  put the PNG at real/<lang>/<screen>.png next to this file. It then covers the drawn screen.
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#07080B;overflow:hidden}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#E8EAF0;-webkit-font-smoothing:antialiased}
+.stage{position:relative;overflow:hidden;color:#E8EAF0;background:
+  radial-gradient(70% 38% at 50% 0%,rgba(79,140,255,.30),rgba(79,140,255,0) 70%),
+  radial-gradient(60% 30% at 50% 100%,rgba(79,140,255,.12),rgba(79,140,255,0) 70%),
+  linear-gradient(180deg,#0B1530 0%,#080A12 55%,#06070A 100%)}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.05}
+.headline{position:absolute;left:0;right:0;text-align:center;padding:0 26px}
+.headline h1{margin:0;font-weight:800;letter-spacing:-.02em;color:#F4F6FB}
+.headline h1 em{font-style:normal;color:#6FA2FF}
+.headline p{margin:10px auto 0;color:#A9B0BF;font-weight:500}
+/* Phone */
+.phone{position:absolute;border-radius:58px;background:linear-gradient(160deg,#3A3E48,#15171C 40%,#2A2D35);padding:3px;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+.phone .bezel{border-radius:55px;background:#000;padding:10px;height:100%}
+.phone .screen{position:relative;border-radius:46px;overflow:hidden;height:100%;background:#0E0F12}
+.phone .screen > .scaled{position:absolute;left:0;top:0;transform-origin:0 0}
+.phone .real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5}
+.island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000;z-index:4}
+.status{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;font-size:17px;font-weight:600;z-index:3}
+.homebar{position:absolute;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;z-index:3}
+/* App */
+.app{position:relative;width:402px;height:874px;overflow:hidden}
+.btn{border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:#DDE2EC;font-weight:600;white-space:nowrap}
+.kb{background:#2B2E35;padding:8px 4px 34px;display:flex;flex-direction:column;gap:11px}
+.kb .row{display:flex;justify-content:center;gap:6px}
+.kb .k{width:34px;height:44px;border-radius:6px;background:#6B6E76;color:#fff;font-size:21px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.kb .k.w{background:#46494F;font-size:15px}
+.mono{font-family:"JetBrains Mono",Consolas,monospace}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const ART = Q.get('art') || 'shot1';
+const LANG = Q.get('lang') || 'en';
+/* 'gp-' arts are for Google Play: Android phone frame and status bar. */
+const ANDROID = ART.startsWith('gp');
+const SB = ANDROID ? 40 : 54;   /* status bar height of the screen */
+const HB = ANDROID ? 22 : 34;   /* home indicator / gesture bar height */
+
+/* ---------- Text ---------- */
+const T = {
+  en: {
+    s1h: 'The remote for your <em>TV box</em>', s1p: 'Works with Android TV and Google TV boxes over Wi-Fi',
+    s2h: 'Pair once with a <em>code</em>', s2p: 'Find the box on your Wi-Fi, then type the code from the TV',
+    s3h: 'Type on the TV <em>from your phone</em>', s3p: 'Search and sign in without the on-screen keyboard',
+    s4h: 'Point and click with the <em>gyro mouse</em>', s4p: 'Move the phone to move the cursor. Needs the free receiver app on the box.',
+    s5h: 'Play with a <em>game controller</em>', s5p: 'Turn the phone sideways for two sticks and all the buttons',
+    s6h: 'A remote on your <em>Home Screen</em>', s6p: 'Widgets send keys to the box without opening the app',
+    s7h: 'Make it <em>yours</em>', s7p: 'Dark or light theme, five accent colors, three textures',
+    c5: ['8-way D-pad', 'Two sticks', 'A B X Y', 'L1 L2 R1 R2', 'Your own layout'],
+    box: 'Living Room TV', box2: 'Bedroom Box', wifi: 'Wi-Fi', vol: 'Volume 12 of 100',
+    devices: 'Devices', known: 'Connected before', mouseReady: 'Mouse ready', addIp: 'Add by IP address',
+    pairT: 'Pair with the TV', pairE: 'Enter the code shown on your TV', pairH: 'No code on the TV? Wake the TV, then tap Ask again.',
+    askAgain: 'Ask again', cancel: 'Cancel', pair: 'Pair', searching: 'Searching for TV boxes on your Wi-Fi…',
+    kbT: 'Keyboard', kbH: 'The text shows on the TV while you type. The Return key presses Enter on the box.', kbText: 'nature documentaries', clear: 'Clear',
+    kbRows: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], space: 'space', ret: 'return',
+    mouse: 'Mouse', gyro: 'Gyro', done: 'Done', mouseH1: 'Move the phone to move the cursor.', mouseH2: 'Tap to click. Two fingers scroll.', click: 'Click', receiver: 'Connected to the receiver on Living Room TV',
+    wsmall: 'TVBox Remote',
+    tagline: 'Your TV box,<br>in your hand',
+    feats: ['Remote', 'Keyboard', 'Gyro mouse', 'Controller', 'Widgets'],
+    appName: 'Tiny TVBox Remote Control', subtitle: 'TV box remote, keyboard, mouse', get: 'Get',
+    searchLines: ['D-pad, volume, power and media keys', 'Type on the TV from your phone', 'Gyro mouse and game controller', 'Home Screen widgets'],
+    g2h: 'Wi-Fi or <em>Bluetooth</em>', g2p: 'Pair with a code over Wi-Fi, or connect as a Bluetooth remote',
+    g4p: 'Move the phone to move the cursor. Over Bluetooth, the box needs no extra app.',
+    g6h: 'Turn on the TV with <em>IR</em>', g6p: 'Three IR buttons for the TV, its input or a soundbar. On phones with an IR emitter.',
+    g7h: 'A remote on your <em>home screen</em>', g7p: 'Two widget sizes. Swipe the widget to go to the next box.',
+    bt: 'BLUETOOTH', btBox: 'Mi Box S', btPaired: 'Paired', findNearby: 'Find nearby', makeVisible: 'Make phone visible',
+    btHelp: 'To pair: tap Make phone visible. On the box, open Settings, then Remotes & Accessories, then Add accessory.',
+    receiverBt: 'Bluetooth mouse on Mi Box S', compact: 'TVBox Remote, compact',
+  },
+  uk: {
+    s1h: 'Пульт для вашої <em>ТВ‑приставки</em>', s1p: 'Для приставок Android TV і Google TV через Wi-Fi',
+    s2h: 'Підключіть один раз <em>за кодом</em>', s2p: 'Знайдіть приставку в Wi-Fi і введіть код із телевізора',
+    s3h: 'Вводьте текст <em>з телефона</em>', s3p: 'Пошук і вхід в акаунти без екранної клавіатури',
+    s4h: 'Керуйте курсором <em>гіромишею</em>', s4p: 'Рухайте телефоном, щоб рухати курсор. Потрібен приймач на приставці.',
+    s5h: 'Грайте з <em>геймпадом</em>', s5p: 'Поверніть телефон, щоб отримати два стіки й усі кнопки',
+    s6h: 'Пульт на <em>екрані «Додому»</em>', s6p: 'Віджети надсилають клавіші, не відкриваючи застосунок',
+    s7h: 'Налаштуйте <em>під себе</em>', s7p: 'Темна чи світла тема, п’ять кольорів акценту, три текстури',
+    c5: ['Хрестовина на 8 напрямків', 'Два стіки', 'A B X Y', 'L1 L2 R1 R2', 'Своя розкладка'],
+    box: 'Вітальня', box2: 'Спальня', wifi: 'Wi-Fi', vol: 'Гучність 12 зі 100',
+    devices: 'Пристрої', known: 'Підключались раніше', mouseReady: 'Миша готова', addIp: 'Додати за IP-адресою',
+    pairT: 'Підключення до телевізора', pairE: 'Введіть код, показаний на телевізорі', pairH: 'На телевізорі немає коду? Увімкніть екран і натисніть «Запитати знову».',
+    askAgain: 'Запитати знову', cancel: 'Скасувати', pair: 'Підключити', searching: 'Пошук приставок у вашій мережі Wi-Fi…',
+    kbT: 'Клавіатура', kbH: 'Текст з’являється на телевізорі під час введення. Клавіша «Надіслати» натискає Enter на приставці.', kbText: 'документальні фільми', clear: 'Очистити',
+    kbRows: ['йцукенгшщзх', 'фівапролджє', 'ячсмитьбю'], space: 'пробіл', ret: 'надіслати',
+    mouse: 'Миша', gyro: 'Гіроскоп', done: 'Готово', mouseH1: 'Рухайте телефоном, щоб рухати курсор.', mouseH2: 'Торкніться, щоб натиснути. Двома пальцями — прокрутка.', click: 'Натиснути', receiver: 'Підключено до приймача на «Вітальня»',
+    wsmall: 'TVBox Remote',
+    tagline: 'Ваша ТВ-приставка<br>у вашій руці',
+    feats: ['Пульт', 'Клавіатура', 'Гіромиша', 'Геймпад', 'Віджети'],
+    appName: 'Tiny TVBox Remote Control', subtitle: 'Пульт, клавіатура, миша для ТВ', get: 'Отримати',
+    searchLines: ['Хрестовина, гучність, живлення, медіа', 'Текст на телевізорі з телефона', 'Гіромиша й геймпад', 'Віджети на екрані «Додому»'],
+    g2h: 'Wi-Fi або <em>Bluetooth</em>', g2p: 'Підключіть за кодом через Wi-Fi або як пульт Bluetooth',
+    g4p: 'Рухайте телефоном, щоб рухати курсор. Через Bluetooth приставці не потрібен додатковий застосунок.',
+    g6h: 'Вмикайте ТВ <em>через ІЧ</em>', g6p: 'Три ІЧ-кнопки для телевізора, входу чи саундбара. На телефонах з ІЧ-передавачем.',
+    g7h: 'Пульт на <em>головному екрані</em>', g7p: 'Два розміри віджета. Проведіть по віджету, щоб перейти до наступної приставки.',
+    bt: 'BLUETOOTH', btBox: 'Mi Box S', btPaired: 'Сполучено', findNearby: 'Знайти поруч', makeVisible: 'Зробити видимим',
+    btHelp: 'Щоб сполучити: натисніть «Зробити видимим». На приставці відкрийте «Налаштування», потім «Пульти й аксесуари», потім «Додати аксесуар».',
+    receiverBt: 'Миша Bluetooth на Mi Box S', compact: 'TVBox Remote, компактний',
+  },
+};
+const t = T[LANG] || T.en;
+
+/* ---------- Icons (24 px stroke icons) ---------- */
+const P = {
+  up: 'm6 15 6-6 6 6', down: 'm6 9 6 6 6-6', left: 'm15 18-6-6 6-6', right: 'm9 18 6-6-6-6',
+  back: 'M19 12H5|m12 19-7-7 7-7', home: 'M3 10.5 12 3l9 7.5|M5 9.5V21h14V9.5', menu: 'M4 6h16M4 12h16M4 18h16',
+  power: 'M12 2v10|M18.4 6.6a9 9 0 1 1-12.77.04',
+  keyboard: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z|M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8',
+  mouse: 'M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6z|M12 7v4',
+  pad: 'M6 11h4M8 9v4M15 12h.01M18 10h.01|M17.3 5H6.7a4 4 0 0 0-4 3.6C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4a2 2 0 0 1 1.4-.6h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.3a4 4 0 0 0-4-3.7z',
+  voldown: 'M11 5 6 9H2v6h4l5 4z|M15.5 8.5a5 5 0 0 1 0 7', volup: 'M11 5 6 9H2v6h4l5 4z|M15.5 8.5a5 5 0 0 1 0 7|M19 5a10 10 0 0 1 0 14', mute: 'M11 5 6 9H2v6h4l5 4z|m22 9-6 6M16 9l6 6',
+  tv: 'M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z|m17 2-5 5-5-5',
+  del: 'M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z|m18 9-6 6M12 9l6 6',
+  open: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6', next: 'm7 15 5 5 5-5M7 9l5-5 5 5',
+  x: 'M18 6 6 18M6 6l12 12', plus: 'M12 5v14M5 12h14',
+  gyro: 'M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z|M11 18h2|M3 8a9 9 0 0 1 0 8|M21 8a9 9 0 0 0 0 8',
+  widget: 'M3 3h7v7H3z|M14 3h7v7h-7z|M3 14h7v7H3z|M14 14h7v7h-7z',
+  input: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|M10 17l5-5-5-5|M15 12H3', bt: 'm7 7 10 10-5 5V2l5 5L7 17',
+  dpad: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z|M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z|m12 4.5-1.5 2h3z',
+};
+function ic(name, size, color, sw) {
+  const d = P[name].split('|').map(p => `<path d="${p}"/>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
+
+/* ---------- Theme ---------- */
+const ACC = {
+  blue: { d: ['#4F8CFF', '#6FA2FF', '#3A74E8', '#FFFFFF'], l: ['#2563EB', '#4A7FF0', '#1D4FC4', '#FFFFFF'] },
+  green: { d: ['#3DBE7E', '#5BD495', '#24965F', '#14161B'], l: ['#127A46', '#1E9A5A', '#0F6B3D', '#FFFFFF'] },
+  orange: { d: ['#FF9A3D', '#FFB15E', '#F07F1A', '#14161B'], l: ['#A84C0A', '#D9691A', '#A64708', '#FFFFFF'] },
+  red: { d: ['#FF5A5F', '#FF7A7E', '#E0383E', '#FFFFFF'], l: ['#C9272D', '#E0383E', '#A81E23', '#FFFFFF'] },
+};
+function mix(hex, to, k) {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
+  const ch = s => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k);
+  return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('');
+}
+function theme(dark = true, accent = 'blue') {
+  const [a, okT, okB, onA] = ACC[accent][dark ? 'd' : 'l'];
+  return {
+    dark, a, onA, aLit: dark ? mix(a, '#FFFFFF', .4) : mix(a, '#000000', .15),
+    fg: dark ? '#E8EAF0' : '#14161B', muted: dark ? '#8A8F9C' : '#565C68',
+    power: dark ? '#E5484D' : '#D9363C', ok: dark ? '#30A46C' : '#218A57',
+    surface: dark ? '#1C1E24' : '#FFFFFF',
+    bg: `radial-gradient(300px 300px at 50% 0, ${a}22, ${a}00), linear-gradient(180deg, ${dark ? '#16181D, #0A0B0E' : '#F8F9FA, #E6E8EC'})`,
+    body: dark
+      ? 'background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.08), rgba(255,255,255,0) 60%), linear-gradient(180deg, #272A33, #17191E); box-shadow: 0 6px 14px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)'
+      : 'background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.45), rgba(255,255,255,0) 60%), linear-gradient(180deg, #FFFFFF, #E9EBEF); box-shadow: 0 6px 14px rgba(0,0,0,0.16), 0 0 0 1px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9)',
+    ok3: `background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.16), rgba(255,255,255,0) 60%), linear-gradient(180deg, ${okT}, ${okB}); box-shadow: 0 0 24px ${a}55, 0 6px 14px rgba(0,0,0,${dark ? .5 : .16}), inset 0 1px 0 rgba(255,255,255,0.25)`,
+    track: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)', divider: dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.09)',
+  };
+}
+const GRAIN = `<svg class="grain" width="100%" height="100%" aria-hidden="true"><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg>`;
+
+function statusBar(fg) {
+  if (ANDROID) return `<div class="status" style="color:${fg};height:${SB}px;padding:2px 22px 0 26px;font-size:14px;font-weight:500"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+    <svg width="15" height="12" viewBox="0 0 17 12" fill="${fg}"><path d="M8.5 2.3c2.5 0 4.7 1 6.4 2.6l1.2-1.2A10.6 10.6 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7l1.2 1.2A9 9 0 0 1 8.5 2.3zm0 3.4c1.5 0 2.9.6 4 1.6l1.2-1.2a7.3 7.3 0 0 0-10.4 0l1.2 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c.6 0 1.1.2 1.5.6L8.5 11.2 7 9.7c.4-.4.9-.6 1.5-.6z"/></svg>
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="${fg}"><path d="M12 0v12H0z"/></svg>
+    <svg width="8" height="13" viewBox="0 0 8 13" fill="${fg}"><rect x="2.5" y="0" width="3" height="1.5" rx=".5"/><rect x="0" y="1.5" width="8" height="11.5" rx="1.5"/></svg></span></div>`;
+  return `<div class="status" style="color:${fg}"><span>9:41</span><span style="display:flex;gap:7px;align-items:center">
+    <svg width="19" height="12" viewBox="0 0 19 12" fill="${fg}"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="${fg}"><path d="M8.5 2.3c2.5 0 4.7 1 6.4 2.6l1.2-1.2A10.6 10.6 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7l1.2 1.2A9 9 0 0 1 8.5 2.3zm0 3.4c1.5 0 2.9.6 4 1.6l1.2-1.2a7.3 7.3 0 0 0-10.4 0l1.2 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c.6 0 1.1.2 1.5.6L8.5 11.2 7 9.7c.4-.4.9-.6 1.5-.6z"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="${fg}" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="${fg}"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="${fg}" opacity=".5"/></svg>
+  </span></div>`;
+}
+
+/* ---------- Screens (402 × 874 logical px) ---------- */
+function remote(th = theme(), opts = {}) {
+  const b = th.body;
+  return `<div class="app" style="background:${th.bg};color:${th.fg}">
+  ${statusBar(th.fg)}
+  <div style="position:absolute;inset:${SB}px 0 ${HB}px;padding:6px 24px 0;display:flex;flex-direction:column;align-items:center">
+    <div style="width:100%;display:flex;align-items:center;gap:8px">
+      <div style="flex:1;display:flex;align-items:center;gap:12px;padding:8px 4px">
+        <span style="width:10px;height:10px;border-radius:50%;background:${th.ok};box-shadow:0 0 0 4px rgba(48,164,108,.25)"></span>
+        <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">${t.box}</span><span style="font-size:12px;color:${th.muted}">${t.wifi}</span></span>
+      </div>
+      <div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="${th.fg}"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div>
+    </div>
+    <div style="width:100%;margin-top:16px;display:flex;align-items:center;gap:12px">
+      <div class="btn" style="width:72px;height:72px;${b};box-shadow:0 0 22px rgba(48,164,108,.34),0 6px 14px rgba(0,0,0,.5);position:relative">${ic('power', 30, th.ok)}<span style="position:absolute;bottom:12px;width:5px;height:5px;border-radius:50%;background:${th.ok}"></span></div>
+      <div style="flex:1"></div>
+      <div class="btn" style="width:60px;height:60px;${b}">${ic('keyboard', 26, th.fg)}</div>
+      <div class="btn" style="width:60px;height:60px;${b}">${ic('mouse', 26, th.fg)}</div>
+      <div class="btn" style="width:60px;height:60px;${b}">${ic('pad', 26, th.fg)}</div>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center">
+      <div style="position:relative;width:4px;height:64px;border-radius:2px;background:${th.track};overflow:hidden;box-shadow:0 0 10px ${th.a}59">
+        <div style="position:absolute;left:0;top:10px;width:4px;height:26px;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.95),${th.a} 25%,${th.a}00);box-shadow:0 0 8px ${th.a}"></div>
+      </div>
+    </div>
+    ${opts.ir ? `<div style="display:flex;gap:30px;margin-bottom:16px">
+      <div class="btn" style="width:52px;height:52px;${b};box-shadow:0 0 18px ${th.a}66,0 6px 14px rgba(0,0,0,.5)">${ic('power', 24, th.fg)}</div>
+      <div class="btn" style="width:52px;height:52px;${b}">${ic('input', 24, th.fg)}</div>
+      <div class="btn" style="width:52px;height:52px;${b};position:relative;color:${th.muted};font-size:20px;font-weight:600">3<span style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:${th.a};display:flex;align-items:center;justify-content:center">${ic('plus', 13, '#fff', 3)}</span></div>
+    </div>` : ''}
+    <div style="position:relative;width:264px;height:264px;flex-shrink:0">
+      <div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 22px 6px ${th.a};opacity:.32"></div>
+      <div style="position:absolute;inset:0;border-radius:50%;${b}"></div>
+      <div style="position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px ${th.a}8C"></div>
+      <svg width="264" height="264" viewBox="0 0 264 264" style="position:absolute;inset:0">
+        <defs><radialGradient id="wedge${opts.id || ''}" cx="132" cy="132" r="132" gradientUnits="userSpaceOnUse"><stop offset=".3" stop-color="${th.a}" stop-opacity="0"/><stop offset="1" stop-color="${th.a}" stop-opacity=".2"/></radialGradient></defs>
+        <path d="M132 132 L65.8 26 A125 125 0 0 1 198.2 26 Z" fill="url(#wedge${opts.id || ''})"/>
+        <path d="M65.8 26 A125 125 0 0 1 198.2 26" fill="none" stroke="${th.a}" stroke-opacity=".35" stroke-width="9" stroke-linecap="round"/>
+        <path d="M65.8 26 A125 125 0 0 1 198.2 26" fill="none" stroke="${th.aLit}" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div style="position:absolute;left:112px;top:22px">${ic('up', 40, th.aLit)}</div>
+      <div style="position:absolute;left:112px;bottom:22px">${ic('down', 40, th.fg)}</div>
+      <div style="position:absolute;left:22px;top:112px">${ic('left', 40, th.fg)}</div>
+      <div style="position:absolute;right:22px;top:112px">${ic('right', 40, th.fg)}</div>
+      <div class="btn" style="position:absolute;left:80px;top:80px;width:104px;height:104px;${th.ok3};color:${th.onA};font-size:22px;font-weight:700">OK</div>
+    </div>
+    <div style="width:100%;margin-top:20px;display:flex;justify-content:space-evenly">
+      <div class="btn" style="width:72px;height:72px;${b}">${ic('back', 30, th.fg)}</div>
+      <div class="btn" style="width:72px;height:72px;${b}">${ic('home', 30, th.fg)}</div>
+      <div class="btn" style="width:72px;height:72px;${b}">${ic('menu', 30, th.fg)}</div>
+    </div>
+    <div style="width:100%;margin:16px 0 14px;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div style="width:100%;height:72px;border-radius:36px;${b};display:flex;align-items:center">
+        <div style="flex:1;display:flex;justify-content:center">${ic('voldown', 30, th.fg)}</div><span style="width:1px;height:30px;background:${th.divider}"></span>
+        <div style="flex:1;display:flex;justify-content:center">${ic('mute', 30, th.fg)}</div><span style="width:1px;height:30px;background:${th.divider}"></span>
+        <div style="flex:1;display:flex;justify-content:center">${ic('volup', 30, th.fg)}</div>
+      </div>
+      <span style="font-size:12px;color:${th.muted}">${t.vol}</span>
+    </div>
+  </div>
+  <div class="homebar" style="background:${th.fg}"></div>
+</div>`;
+}
+
+function dim(inner) { return `<div style="position:absolute;inset:0">${inner}</div><div style="position:absolute;inset:0;background:rgba(0,0,0,.55)"></div>`; }
+
+function devicesPair() {
+  const th = theme();
+  const row = (name, detail, color, known) => `<div style="display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:16px;background:${known ? 'rgba(79,140,255,.10)' : '#1C1E24'};position:relative;overflow:hidden">
+      ${known ? `<span style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${th.a}"></span>` : ''}
+      ${ic('tv', 24, known ? th.a : th.fg)}
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:500">${name}</span><span style="font-size:13px;color:${color}">${detail}</span></span></div>`;
+  const list = `<div class="app" style="background:${th.bg};color:${th.fg}">${statusBar(th.fg)}
+    <div style="position:absolute;inset:${SB}px 0 ${HB}px;padding:8px 16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:8px;padding:4px 0 8px">${ic('back', 24, th.fg)}<span style="font-size:22px;font-weight:600">${t.devices}</span></div>
+      <div style="font-size:13px;font-weight:600;letter-spacing:.06em;color:${th.muted}">WI-FI</div>
+      ${row(t.box, t.known + ' · ' + t.mouseReady, th.ok, true)}
+      ${row(t.box2, '192.168.1.42', th.muted, false)}
+      <div style="height:48px;border-radius:24px;border:1px solid #3A3D46;color:${th.a};font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">${t.addIp}</div>
+      <div style="font-size:13px;color:${th.muted};padding:4px 4px">${t.searching}</div>
+    </div></div>`;
+  const dialog = `<div style="position:absolute;left:28px;right:28px;top:250px;border-radius:28px;background:#1C1E24;padding:24px 22px 18px;box-shadow:0 30px 60px rgba(0,0,0,.5)">
+      <div style="font-size:20px;font-weight:600;margin-bottom:6px">${t.pairT}</div>
+      <div style="font-size:14px;color:#AEB3BF;margin-bottom:16px">${t.pairE}</div>
+      <div class="mono" style="height:64px;border-radius:14px;border:2px solid ${th.a};background:#16181D;display:flex;align-items:center;justify-content:center;font-size:32px;letter-spacing:.32em;padding-left:.32em">4F2A9C</div>
+      <div style="font-size:13px;line-height:18px;color:${th.muted};margin:12px 2px 18px">${t.pairH}</div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;font-size:15px;font-weight:600;color:${th.a};white-space:nowrap">
+        <span style="padding:10px 12px">${t.askAgain}</span><span style="padding:10px 12px">${t.cancel}</span>
+        <span style="padding:10px 18px;border-radius:20px;background:${th.a};color:#fff">${t.pair}</span></div></div>`;
+  return `<div class="app">${dim(list)}${dialog}</div>`;
+}
+
+function keyboard() {
+  const th = theme();
+  const keys = t.kbRows.map((r, i) => `<div class="row">${i === 2 ? '<div class="k w" style="width:44px">⇧</div>' : ''}${[...r].map(c => `<div class="k" style="width:${r.length > 10 ? 31 : 34}px">${c}</div>`).join('')}${i === 2 ? '<div class="k w" style="width:44px">⌫</div>' : ''}</div>`).join('');
+  const sheet = `<div style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#1C1E24">
+    <div style="display:flex;justify-content:center;padding:10px 0 6px"><span style="width:36px;height:4px;border-radius:2px;background:#4A4D56"></span></div>
+    <div style="padding:8px 20px 18px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:19px;font-weight:600">${t.kbT}</div>
+      <div style="font-size:13px;line-height:18px;color:${th.muted}">${t.kbH}</div>
+      <div style="height:56px;border-radius:14px;border:2px solid ${th.a};background:#16181D;display:flex;align-items:center;padding:0 16px;font-size:18px">${t.kbText}<span style="width:2px;height:24px;background:${th.a};margin-left:2px"></span></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="btn" style="width:56px;height:56px;background:#2A2D35">${ic('del', 26, th.fg)}</div>
+        <div style="height:44px;padding:0 20px;border-radius:22px;border:1px solid #3A3D46;color:${th.a};font-size:15px;font-weight:500;display:flex;align-items:center">${t.clear}</div>
+      </div></div>
+    <div class="kb">${keys}<div class="row"><div class="k w" style="width:88px">123</div><div class="k" style="width:180px;font-size:15px">${t.space}</div><div class="k w" style="width:96px;background:${th.a}">${t.ret}</div></div></div>
+  </div>`;
+  return `<div class="app">${dim(remote(th, { id: 'k' }))}${sheet}</div>`;
+}
+
+function mouse() {
+  const th = theme();
+  return `<div class="app" style="background:${th.bg};color:${th.fg}">${statusBar(th.fg)}
+  <div style="position:absolute;inset:${SB}px 0 ${HB}px;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px;min-height:48px">
+      <span style="flex:1;font-size:22px;font-weight:600">${t.mouse}</span><span style="font-size:14px;color:${th.muted}">${t.gyro}</span>
+      <span style="width:52px;height:32px;border-radius:16px;background:${th.a};position:relative"><span style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff"></span></span>
+      <span style="font-size:16px;font-weight:600;color:${th.a};padding:0 6px">${t.done}</span></div>
+    <div style="flex:1;border-radius:28px;background:#1C1E24;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;overflow:hidden">
+      <div style="position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 45%,${th.a}22,${th.a}00)"></div>
+      <svg width="210" height="150" viewBox="0 0 210 150" style="position:relative" aria-hidden="true">
+        <path d="M30 120 C 60 40, 140 30, 180 60" fill="none" stroke="${th.a}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <g transform="translate(168 46)"><path d="M0 0 L0 30 L8 23 L14 36 L20 33 L14 20 L24 20 Z" fill="#fff" stroke="#0E0F12" stroke-width="2" stroke-linejoin="round"/></g>
+        <circle cx="30" cy="120" r="7" fill="${th.a}"/><circle cx="30" cy="120" r="16" fill="${th.a}" opacity=".2"/>
+      </svg>
+      <div style="position:relative">${ic('gyro', 52, '#9AA0AC', 1.5)}</div>
+      <div style="position:relative;text-align:center;font-size:15px;line-height:22px;color:#AEB3BF;max-width:280px">${t.mouseH1}<br>${t.mouseH2}</div>
+      <div style="position:absolute;bottom:16px;font-size:12px;color:${th.muted}">${ANDROID ? t.receiverBt : t.receiver}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="btn" style="width:72px;height:72px;${th.body}">${ic('back', 30, th.fg)}</div>
+      <div style="flex:1;height:72px;border-radius:36px;${th.ok3};color:#fff;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center">${t.click}</div>
+      <div class="btn" style="width:72px;height:72px;${th.body}">${ic('home', 30, th.fg)}</div>
+    </div></div>
+  <div class="homebar" style="background:${th.fg}"></div></div>`;
+}
+
+/* Landscape controller: 874 × 402 */
+function controller() {
+  const th = theme(); const b = th.body;
+  const sh = (x, y, label) => `<div style="position:absolute;left:${x}px;top:${y}px;width:96px;height:44px;border-radius:14px;${b};font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center">${label}</div>`;
+  const pill = (x, label) => `<div style="position:absolute;left:${x}px;top:24px;width:76px;height:36px;border-radius:18px;${b};font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">${label}</div>`;
+  const face = (x, y, l, c, lit) => `<div class="btn" style="position:absolute;left:${x}px;top:${y}px;width:64px;height:64px;${b};color:${c};font-size:23px;font-weight:700;${lit ? `box-shadow:0 0 22px ${c}AA,0 0 0 1.5px ${c}99,0 6px 14px rgba(0,0,0,.5)` : ''}">${l}</div>`;
+  const stick = (x, y, kx, ky) => `<div style="position:absolute;left:${x}px;top:${y}px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,#07080A,#1B1D23);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)">
+     <div style="position:absolute;left:${kx}px;top:${ky}px;width:60px;height:60px;border-radius:50%;${b}"></div></div>`;
+  return `<div style="position:relative;width:874px;height:402px;overflow:hidden;background:radial-gradient(600px 300px at 50% 0,${th.a}18,${th.a}00),linear-gradient(180deg,#16181D,#0A0B0E);color:${th.fg}">
+    ${sh(56, 20, 'L2')}${sh(56, 74, 'L1')}${sh(722, 20, 'R2')}${sh(722, 74, 'R1')}
+    ${pill(300, 'Select')}${pill(498, 'Start')}
+    <div class="btn" style="position:absolute;left:415px;top:16px;width:44px;height:44px;${b}">${ic('x', 20, th.fg)}</div>
+    <div style="position:absolute;left:237px;top:72px;width:400px;text-align:center;font-size:12px;color:${th.muted}">${LANG === 'uk' ? 'Через Wi-Fi лівий стік працює як хрестовина.' : 'Over Wi-Fi, the left stick works as a D-pad.'}</div>
+    ${stick(92, 140, 58, 16)}
+    <div style="position:absolute;left:236px;top:250px;width:140px;height:140px;border-radius:50%;${b}">
+      <svg width="140" height="140" viewBox="0 0 140 140" style="position:absolute;inset:0"><path d="M123.4 36.6 A63 63 0 0 1 123.4 103.4" fill="none" stroke="${th.a}" stroke-opacity=".35" stroke-width="9" stroke-linecap="round"/><path d="M123.4 36.6 A63 63 0 0 1 123.4 103.4" fill="none" stroke="${th.aLit}" stroke-width="3" stroke-linecap="round"/></svg>
+      <div style="position:absolute;left:54px;top:6px">${ic('up', 32, th.fg)}</div><div style="position:absolute;left:54px;bottom:6px">${ic('down', 32, th.fg)}</div>
+      <div style="position:absolute;left:6px;top:54px">${ic('left', 32, th.fg)}</div><div style="position:absolute;right:6px;top:54px">${ic('right', 32, th.aLit)}</div></div>
+    <div style="position:absolute;left:640px;top:126px;width:176px;height:176px">
+      ${face(56, 0, 'Y', '#F5A524')}${face(0, 56, 'X', '#4F8CFF')}${face(112, 56, 'B', '#E5484D')}${face(56, 112, 'A', '#30A46C', true)}</div>
+    ${stick(498, 254, 36, 36)}
+  </div>`;
+}
+
+function dpadGrid(cell, btn, ok, th) {
+  const k = (n) => `<span style="width:${cell}px;height:${cell}px;display:flex;align-items:center;justify-content:center"><span class="btn" style="width:${btn}px;height:${btn}px;${th.body}">${ic(n, btn * .5, th.fg)}</span></span>`;
+  const e = `<span style="width:${cell}px;height:${cell}px"></span>`;
+  return `<div style="display:grid;grid-template-columns:repeat(3,${cell}px);width:${cell * 3 + 8}px;height:${cell * 3 + 8}px;border-radius:50%;background:linear-gradient(180deg,#1E2027,#121318);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:4px;flex-shrink:0">
+    ${e}${k('up')}${e}${k('left')}<span style="width:${cell}px;height:${cell}px;display:flex;align-items:center;justify-content:center"><span class="btn" style="width:${ok}px;height:${ok}px;${th.ok3};color:#fff;font-size:${ok * .3}px;font-weight:700">OK</span></span>${k('right')}${e}${k('down')}${e}</div>`;
+}
+
+function widgets() {
+  const th = theme();
+  const card = 'background:linear-gradient(180deg,#16181D,#0A0B0E);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 36px rgba(0,0,0,.45)';
+  const small = (n, s) => `<span class="btn" style="width:${s}px;height:${s}px;${th.body}">${ic(n, s * .5, n === 'power' ? th.power : n === 'open' ? th.muted : th.fg)}</span>`;
+  const medium = `<div style="width:362px;height:170px;border-radius:24px;${card};padding:12px 16px;display:flex;gap:14px;align-items:center">
+    ${dpadGrid(46, 36, 42, th)}
+    <div style="flex:1;height:100%;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center"><span style="flex:1;font-size:14px;font-weight:700">${t.box}</span>${ic('next', 16, th.muted)}</div>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center">${small('power', 44)}${small('back', 44)}${small('home', 44)}${small('open', 44)}</div></div></div>`;
+  const large = `<div style="width:362px;height:380px;border-radius:24px;${card};padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:${th.ok}"></span><span style="flex:1;font-size:15px;font-weight:700">${t.box2}</span>${ic('next', 18, th.muted)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center">${dpadGrid(68, 52, 62, th)}</div>
+    <div style="display:flex;justify-content:space-around">${small('power', 50)}${small('back', 50)}${small('home', 50)}${small('open', 50)}</div></div>`;
+  const label = (s) => `<div style="font-size:12px;color:rgba(255,255,255,.85);text-align:center;margin-top:6px">${s}</div>`;
+  return `<div class="app" style="background:radial-gradient(120% 60% at 20% 10%,#3B4F8F,#1A2142 45%,#0D1022 75%),#0D1022;color:#fff">${statusBar('#fff')}
+    <div style="position:absolute;inset:${SB + 16}px 20px ${HB}px;display:flex;flex-direction:column;align-items:center;gap:6px">
+      ${medium}${label(t.wsmall)}<div style="height:8px"></div>${large}${label(t.wsmall)}
+    </div><div class="homebar" style="background:#fff"></div></div>`;
+}
+
+/* Android: Devices with the Wi-Fi and Bluetooth sections */
+function devicesAndroid() {
+  const th = theme();
+  const row = (icon, name, detail, color, known) => `<div style="display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:16px;background:${known ? 'rgba(79,140,255,.10)' : '#1C1E24'};border:1px solid ${known ? th.a + '66' : 'transparent'}">
+      ${ic(icon, 24, known ? th.a : th.fg)}
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:500">${name}</span><span style="font-size:13px;color:${color}">${detail}</span></span></div>`;
+  const ghost = (label) => `<div style="flex:1;height:46px;border-radius:23px;border:1px solid #3A3D46;color:${th.a};font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;white-space:nowrap">${label}</div>`;
+  return `<div class="app" style="background:${th.bg};color:${th.fg}">${statusBar(th.fg)}
+    <div style="position:absolute;inset:${SB}px 0 ${HB}px;padding:8px 16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:8px;padding:4px 0 8px">${ic('back', 24, th.fg)}<span style="font-size:22px;font-weight:600">${t.devices}</span></div>
+      <div style="font-size:13px;font-weight:600;letter-spacing:.06em;color:${th.muted}">WI-FI</div>
+      ${row('tv', t.box, t.known + ' · ' + t.mouseReady, th.ok, true)}
+      ${row('tv', t.box2, '192.168.1.42', th.muted, false)}
+      <div style="display:flex">${ghost(t.addIp)}</div>
+      <div style="font-size:13px;font-weight:600;letter-spacing:.06em;color:${th.muted};padding-top:14px">${t.bt}</div>
+      ${row('bt', t.btBox, t.btPaired, th.muted, false)}
+      <div style="display:flex;gap:8px">${ghost(t.findNearby)}${ghost(t.makeVisible)}</div>
+      <div style="font-size:13px;line-height:19px;color:${th.muted};padding:2px 4px">${t.btHelp}</div>
+    </div><div class="homebar" style="background:${th.fg};width:110px;height:4px;margin-left:-55px"></div></div>`;
+}
+
+/* Android: 3 × 3 widget (a card stack) and the compact 4 × 2 widget */
+function widgetsAndroid() {
+  const th = theme();
+  const card = 'background:linear-gradient(180deg,#16181D,#0A0B0E);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 36px rgba(0,0,0,.45)';
+  const small = (n, sz) => `<span class="btn" style="width:${sz}px;height:${sz}px;${th.body}">${ic(n, sz * .5, n === 'power' ? th.power : n === 'open' ? th.muted : th.fg)}</span>`;
+  const label = (x) => `<div style="font-size:12px;color:rgba(255,255,255,.85);text-align:center;margin-top:6px">${x}</div>`;
+  const big = `<div style="position:relative;width:320px;height:320px">
+      <div style="position:absolute;left:14px;right:14px;top:-10px;height:40px;border-radius:26px;background:#121419;border:1px solid rgba(255,255,255,.08)"></div>
+      <div style="position:absolute;inset:0;border-radius:26px;${card};padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center"><span style="flex:1;font-size:15px;font-weight:700">${t.box}</span>${ic('open', 18, th.muted)}</div>
+        <div style="flex:1;display:flex;align-items:center;gap:10px">${dpadGrid(56, 44, 52, th)}
+          <div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:space-around;align-items:center">${small('power', 48)}${small('back', 48)}${small('home', 48)}</div></div></div></div>`;
+  const compact = `<div style="width:362px;height:170px;border-radius:24px;${card};padding:12px 16px;display:flex;gap:14px;align-items:center">
+    ${dpadGrid(46, 36, 42, th)}
+    <div style="flex:1;height:100%;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center"><span style="flex:1;font-size:14px;font-weight:700">${t.box2}</span>${ic('open', 16, th.muted)}</div>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center">${small('power', 44)}${small('back', 44)}${small('home', 44)}${small('open', 44)}</div></div></div>`;
+  return `<div class="app" style="background:radial-gradient(120% 60% at 80% 10%,#2E5A6B,#14304A 45%,#0B1424 75%),#0B1424;color:#fff">${statusBar('#fff')}
+    <div style="position:absolute;inset:${SB + 30}px 20px ${HB}px;display:flex;flex-direction:column;align-items:center;gap:6px">
+      ${big}${label(t.wsmall)}<div style="height:14px"></div>${compact}${label(t.compact)}
+    </div><div class="homebar" style="background:#fff;width:110px;height:4px;margin-left:-55px"></div></div>`;
+}
+
+/* Fits a body laid out for the 440 × 956 iPhone canvas into the 432 × 768 Play canvas. */
+const fitPlay = (body) => `<div style="position:absolute;left:34.5px;top:-20.6px;width:440px;height:956px;transform:scale(.825);transform-origin:0 0">${body}</div>`;
+
+/* ---------- Phone frame ---------- */
+function phone(screenHtml, x, y, w, realName) {
+  const inner = w - 26; const s = inner / 402; const h = Math.round(874 * s + 26);
+  const real = realName ? `<img class="real" src="real/${LANG}/${realName}.png" onerror="this.remove()" alt="">` : '';
+  return `<div class="phone" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${ANDROID ? 'border-radius:40px' : ''}"><div class="bezel" style="${ANDROID ? 'border-radius:37px' : ''}"><div class="screen" style="${ANDROID ? 'border-radius:30px' : ''}">
+    ${ANDROID ? `<div style="position:absolute;left:50%;top:${12 * s}px;width:${13 * s}px;height:${13 * s}px;margin-left:${-6.5 * s}px;border-radius:50%;background:#000;box-shadow:0 0 0 ${1.5 * s}px #1a1b20;z-index:4"></div>` : `<div class="island" style="transform:scale(${s});transform-origin:50% 0"></div>`}
+    <div class="scaled" style="transform:scale(${s})">${screenHtml}</div>${real}</div></div></div>`;
+}
+function phoneLand(screenHtml, cx, y, w, realName) {
+  const inner = w - 26; const s = inner / 874; const h = Math.round(402 * s + 26);
+  const real = realName ? `<img class="real" src="real/${LANG}/${realName}.png" onerror="this.remove()" alt="">` : '';
+  return `<div class="phone" style="left:${cx - w / 2}px;top:${y}px;width:${w}px;height:${h}px"><div class="bezel"><div class="screen">
+    <div class="scaled" style="transform:scale(${s})">${screenHtml}</div>${real}</div></div></div>`;
+}
+
+/* ---------- Screenshot canvas: 440 × 956 CSS px, rendered at 3x = 1320 × 2868 ---------- */
+/* Google Play: 432 × 768 CSS px at 2.5x = 1080 × 1920 (9:16). */
+function shot(h, p, body) {
+  if (ANDROID) return `<div class="stage" style="width:432px;height:768px">${GRAIN}
+    <div class="headline" style="top:36px"><h1 style="font-size:${LANG === 'uk' ? 27 : 29}px;line-height:1.12">${h}</h1><p style="font-size:13.5px;line-height:19px;max-width:380px;margin-top:8px">${p}</p></div>
+    ${body}</div>`;
+  return `<div class="stage" style="width:440px;height:956px">${GRAIN}
+    <div class="headline" style="top:64px"><h1 style="font-size:${LANG === 'uk' ? 34 : 37}px;line-height:1.12">${h}</h1><p style="font-size:16px;line-height:22px;max-width:360px">${p}</p></div>
+    ${body}</div>`;
+}
+const PH = (html, name) => ANDROID ? phone(html, 78, 184, 276, name) : phone(html, 62, 248, 316, name);
+
+const ARTS = {
+  shot1: () => shot(t.s1h, t.s1p, PH(remote(), 'remote')),
+  shot2: () => shot(t.s2h, t.s2p, PH(devicesPair(), 'pairing')),
+  shot3: () => shot(t.s3h, t.s3p, PH(keyboard(), 'keyboard')),
+  shot4: () => shot(t.s4h, t.s4p, PH(mouse(), 'mouse')),
+  /* The landscape phone turns 90 degrees, so it fills the portrait canvas. */
+  shot5: () => shot(t.s5h, t.s5p, body5()),
+  shot6: () => shot(t.s6h, t.s6p, PH(widgets(), 'widgets')),
+  shot7: () => shot(t.s7h, t.s7p, body7()),
+};
+/* Bodies of shots 5 and 7, laid out on the 440 × 956 canvas. Google Play scales them with fitPlay. */
+function body5() {
+  return `<div style="position:absolute;left:220px;top:538px;width:0;height:0">
+        <div style="position:absolute;left:-290px;top:-141px;width:580px;height:282px;transform:rotate(90deg)">${phoneLand(controller(), 290, 0, 580, 'controller')}</div></div>
+      <div style="position:absolute;left:0;right:0;top:846px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 22px">${t.c5.map(c => `<span class="chip" style="font-size:13px;padding:8px 14px">${c}</span>`).join('')}</div>`;
+}
+function body7() {
+  return `<div style="position:absolute;inset:0;transform:rotate(-8deg);transform-origin:120px 900px">${phone(remote(theme(false, 'blue'), { id: 'a' }), 0, 300, 220)}</div>
+      <div style="position:absolute;inset:0;transform:rotate(8deg);transform-origin:320px 900px">${phone(remote(theme(true, 'orange'), { id: 'c' }), 220, 300, 220)}</div>
+      ${phone(remote(theme(true, 'green'), { id: 'b' }), 100, 250, 240)}
+      <div style="position:absolute;left:0;right:0;top:812px;display:flex;justify-content:center;gap:14px">
+        ${['#4F8CFF', '#3DBE7E', '#FF9A3D', '#FF5A5F', 'conic-gradient(#FF5A5F,#FF9A3D,#F5D33D,#3DBE7E,#4F8CFF,#9B6CFF,#FF5A5F)'].map(c => `<span style="width:34px;height:34px;border-radius:50%;background:${c};box-shadow:0 0 0 3px rgba(255,255,255,.12),0 0 18px ${c.startsWith('#') ? c + '88' : 'rgba(155,108,255,.5)'}"></span>`).join('')}</div>
+      <div style="position:absolute;left:0;right:0;top:872px;display:flex;justify-content:center;gap:8px">${(LANG === 'uk' ? ['Темна', 'Світла', 'Як у системі'] : ['Dark', 'Light', 'System']).map(c => `<span class="chip" style="font-size:13px;padding:8px 14px">${c}</span>`).join('')}</div>`;
+}
+
+/* ---------- Google Play: 8 phone screenshots ---------- */
+Object.assign(ARTS, {
+  gp1: () => shot(t.s1h, t.s1p, PH(remote(), 'remote')),
+  gp2: () => shot(t.g2h, t.g2p, PH(devicesAndroid(), 'devices')),
+  gp3: () => shot(t.s3h, t.s3p, PH(keyboard(), 'keyboard')),
+  gp4: () => shot(t.s4h, t.g4p, PH(mouse(), 'mouse')),
+  gp5: () => shot(t.s5h, t.s5p, fitPlay(body5())),
+  gp6: () => shot(t.g6h, t.g6p, PH(remote(theme(), { ir: true, id: 'ir' }), 'ir')),
+  gp7: () => shot(t.g7h, t.g7p, PH(widgetsAndroid(), 'widgets')),
+  gp8: () => shot(t.s7h, t.s7p, fitPlay(body7())),
+});
+
+/* ---------- Creative assets ---------- */
+function featureRow(size, gap) {
+  const icons = ['dpad', 'keyboard', 'gyro', 'pad', 'widget'];
+  return `<div style="display:flex;justify-content:center;gap:${gap}px">${t.feats.map((f, i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:${size * .28}px;width:${size * 2.1}px">
+     <div class="btn" style="width:${size}px;height:${size}px;${theme().body};box-shadow:0 0 24px rgba(79,140,255,.25),0 6px 14px rgba(0,0,0,.5)">${ic(icons[i], size * .46, '#9BBDFF')}</div>
+     <div style="font-size:${size * .27}px;font-weight:600;color:#DDE2EC;text-align:center;white-space:nowrap">${f}</div></div>`).join('')}</div>`;
+}
+/* Product page header: 21:9, 1920 × 823 CSS px at 2x = 3840 × 1646. Safe area 823 × 330.5 at (548.5, 246.5). */
+ARTS.header = () => `<div class="stage" style="width:1920px;height:823px;background:radial-gradient(40% 70% at 50% 50%,rgba(79,140,255,.28),rgba(79,140,255,0) 70%),linear-gradient(180deg,#0B1530,#06070A)">${GRAIN}
+    ${phone(remote(), 40, 120, 330, 'remote')}
+    ${phone(keyboard(), 226, 250, 300, 'keyboard')}
+    ${phoneLand(controller(), 1640, 200, 520, 'controller')}
+    ${phone(widgets(), 1560, 380, 280, 'widgets')}
+    <div style="position:absolute;left:548px;top:246px;width:824px;height:331px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px">
+      <div style="font-size:${LANG === 'uk' ? 50 : 56}px;line-height:1.08;font-weight:800;letter-spacing:-.02em;text-align:center">${t.tagline}</div>
+      ${featureRow(70, 12)}
+    </div></div>`;
+/* Search results: 3:2, 1920 × 1280 CSS px at 2x = 3840 × 2560. Safe area 1084 × 515 at (418, 382.5). */
+ARTS.search = () => `<div class="stage" style="width:1920px;height:1280px;background:radial-gradient(45% 50% at 62% 50%,rgba(79,140,255,.30),rgba(79,140,255,0) 70%),linear-gradient(180deg,#0B1530,#06070A)">${GRAIN}
+    <div style="position:absolute;left:418px;top:383px;width:1084px;height:515px;display:flex;align-items:center;gap:56px">
+      <div style="flex:1;display:flex;flex-direction:column;gap:22px">
+        <div style="display:flex;align-items:center;gap:22px"><img src="../../store/app-store/icon-1024.png" style="width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.5)" alt="">
+          <div style="font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.02em">${t.appName}</div></div>
+        ${t.searchLines.map(l => `<div style="display:flex;align-items:center;gap:16px;font-size:27px;font-weight:600;color:#DDE2EC"><span style="width:12px;height:12px;border-radius:50%;background:#6FA2FF;box-shadow:0 0 12px #4F8CFF"></span>${l}</div>`).join('')}
+      </div>
+      <div style="position:relative;width:380px;height:515px"></div>
+    </div>
+    ${phone(remote(), 1150, 330, 330, 'remote')}
+    ${phoneLand(controller(), 1660, 900, 520, 'controller')}
+    ${phone(keyboard(), 120, 760, 290, 'keyboard')}
+  </div>`;
+
+/* Google Play feature graphic: 1024 × 500 CSS px at 2x, saved at 1024 × 500. */
+ARTS['gp-feature'] = () => `<div class="stage" style="width:1024px;height:500px;background:radial-gradient(50% 80% at 78% 50%,rgba(79,140,255,.32),rgba(79,140,255,0) 70%),linear-gradient(160deg,#0B1530,#06070A)">${GRAIN}
+    <div style="position:absolute;left:64px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center;gap:22px">
+      <div style="display:flex;align-items:center;gap:18px"><img src="../../store/google-play/icon-512.png" style="width:84px;height:84px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)" alt="">
+        <div style="font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.02em">Tiny TVBox<br>Remote Control</div></div>
+      <div style="font-size:${LANG === 'uk' ? 30 : 34}px;line-height:1.12;font-weight:700;color:#9BBDFF">${t.tagline}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${t.feats.map(f => `<span class="chip" style="font-size:14px;padding:7px 13px">${f}</span>`).join('')}</div>
+    </div>
+    ${phoneLand(controller(), 830, 196, 330, 'controller')}
+    ${phone(remote(), 600, 62, 176, 'remote')}
+  </div>`;
+
+/* App Store search preview (for checking only, not for upload): first three screenshots side by side */
+ARTS.searchpreview = () => {
+  const mini = (h, p, body) => `<div style="width:440px;height:956px;transform:scale(.5);transform-origin:0 0;position:absolute">${shot(h, p, body)}</div>`;
+  const cell = (inner) => `<div style="position:relative;width:220px;height:478px;border-radius:18px;overflow:hidden">${inner}</div>`;
+  return `<div style="width:760px;height:700px;background:#F2F2F7;color:#111;padding:28px 30px;font-family:Inter,'Segoe UI',sans-serif">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px">
+      <img src="../../store/app-store/icon-1024.png" style="width:84px;height:84px;border-radius:19px" alt="">
+      <div style="flex:1"><div style="font-size:20px;font-weight:600">${t.appName}</div><div style="font-size:15px;color:#6E6E73;margin-top:2px">${t.subtitle}</div></div>
+      <div style="background:#E3E3E8;color:#0A66FF;font-weight:700;font-size:15px;padding:7px 20px;border-radius:16px">${t.get}</div></div>
+    <div style="display:flex;gap:10px">
+      ${cell(mini(t.s1h, t.s1p, PH(remote(), 'remote')))}${cell(mini(t.s2h, t.s2p, PH(devicesPair(), 'pairing')))}${cell(mini(t.s3h, t.s3p, PH(keyboard(), 'keyboard')))}
+    </div>
+    <div style="font-size:12px;color:#6E6E73;margin-top:16px">Preview of an App Store search result: icon, name, subtitle, and the first three screenshots. Not for upload.</div></div>`;
+};
+
+document.getElementById('root').innerHTML = (ARTS[ART] || ARTS.shot1)();
+document.fonts.ready.then(() => document.body.setAttribute('data-ready', '1'));
+</script>
+</body>
+</html>

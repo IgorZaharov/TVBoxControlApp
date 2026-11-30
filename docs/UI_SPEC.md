@@ -308,13 +308,14 @@ From top to bottom:
 
 1. Top bar. Left: the status dot and the box name ("Not connected" if none). A tap on the name opens Devices. Right: a menu button (three dots).
 2. Row: Power (left). Keyboard, Mouse and Controller (right).
-3. D-pad with OK.
-4. Row: Back, Home, Menu (Android TV key 82, the menu of the current app).
-5. Volume pill: a wide rounded bar with Volume down, Mute, Volume up.
+3. IR buttons (only when they are on, see "IR buttons"): three round buttons of 52 dp, 16 dp above the D-pad.
+4. D-pad with OK.
+5. Row: Back, Home, Menu (Android TV key 82, the menu of the current app).
+6. Volume pill: a wide rounded bar with Volume down, Mute, Volume up.
 
 The signal line (see Premium look) is above the D-pad.
 
-Layout for one-hand use: items 1 and 2 stay at the top. Items 3 to 5 form one group at the bottom of the screen, so that the D-pad is in thumb reach. All free height goes between item 2 and the D-pad. The signal line sits in the middle of that free height.
+Layout for one-hand use: items 1 and 2 stay at the top. Items 3 to 6 form one group at the bottom of the screen, so that the D-pad is in thumb reach. All free height goes between item 2 and the bottom group. The signal line sits in the middle of that free height. If the free height is less than 40 dp (a short screen with the IR buttons on), the signal line does not show.
 
 | Space in the bottom group | Size |
 |---|---|
@@ -325,7 +326,31 @@ Layout for one-hand use: items 1 and 2 stay at the top. Items 3 to 5 form one gr
 
 Check: on a 390 × 844 and on a 360 × 800 screen, the whole bottom group shows, and the center of the D-pad is in the lower 60% of the screen.
 
-If no box is connected, a tap on any control opens Devices.
+If no box is connected, a tap on any control opens Devices. The IR buttons are the exception: they do not need a box.
+
+## IR buttons
+
+Three buttons above the D-pad that send IR codes with the IR emitter of the phone, for example to turn on the TV, to change its input, or to control a soundbar. Android only: iPhones have no IR emitter.
+
+- The buttons are off by default. The user turns them on in Preferences, "IR buttons". On a phone with no IR emitter, the switch is off and disabled, and its detail text gives the reason.
+- They show on the Remote screen only, and only when they are on and the phone has an IR emitter.
+- Each button is a raised round button (see "Raised buttons") with the icon that the user picked. The default icons are the numbers 1, 2 and 3.
+- A button with no code shows its icon in muted and a small accent badge with a plus sign at the bottom right. A press opens the training sheet.
+- A programmed button sends its code on finger down, with the usual haptic tick and press sound. The signal line moves. Buttons with an arrow, volume or channel icon repeat while held, like those keys of the remote. A Power, Power on, Power off or Input key from the code list never repeats. A press that comes while the previous code is still going out is dropped.
+- If the phone cannot send the code, a snackbar says so.
+
+Android has no public API to receive IR, and most phones with IR (for example Xiaomi, Redmi and POCO) have an emitter only. So the app does not learn codes from another remote. The user programs a button in one of two ways:
+
+| Way | What the user does |
+|---|---|
+| Code list | Picks a device (Samsung, LG, Sony, Panasonic or Philips RC5 TV), then a key: Power, Power on, Power off, Volume up, Volume down, Mute, Input, Channel up, Channel down. Not every brand has every key. |
+| Enter code | Picks a protocol (NEC, NEC with a 16-bit address, Samsung, Sony SIRC 12-bit or 15-bit, Philips RC5, Panasonic) and types the address and the command in hex. Or picks Pronto hex and pastes a learned Pronto code (first word 0000). |
+
+The training sheet is a bottom sheet with: a title ("Program IR button 1"), a hint to point the top edge of the phone at the device, the two ways as chips, the form, and the buttons Send test, Clear (only when the button has a code) and Save. Send test sends the code at once, so the user can try it before saving. When a new button gets a key from the code list, it also takes the icon of that key (for example Power), while it still has its number icon.
+
+The app refuses a code that is out of range for its protocol, a Pronto code that does not match its header, and a code longer than 2 seconds (the limit of Android).
+
+Encoding (`ir/IrCode.kt`): NEC and Samsung at 38 kHz, Sony at 40 kHz (each press sends three frames, 45 ms apart, because Sony devices need three), RC5 at 36 kHz (the toggle bit changes on each RC5 press), Panasonic at 37 kHz (the address is the subdevice byte, then the device byte, as LIRC and IRDB list it). A Pronto code sends its once sequence and then its repeat sequence once. A Pronto code at 40 kHz (the Sony carrier) with only one of the two sequences sends it three times. Other Pronto codes do not repeat a full frame, because a repeated power frame could turn the device on and off again.
 
 ## Menu
 
@@ -406,7 +431,7 @@ A full-screen dim with one card (the coach card style, see "First-run tutorial")
 1. Open Google Play on the TV.
 2. Install Downloader by AFTVnews.
 3. Type the address: the phone's address in 24 sp monospace with an accent outline, and "Waiting for the box". "Let the phone type it" uses Type link on the box. When the box downloads the file, the guide moves on to step 4 by itself.
-4. Select Install, and allow Downloader to install unknown apps if the TV asks. Under the text, a muted hint tells what to do if Google Play Protect blocks the install ("App blocked to protect your device"): turn off Scan apps with Play Protect, install again, then turn the scan back on.
+4. Select Install, and allow Downloader to install unknown apps if the TV asks. Under the text, a muted hint tells what to do if Google Play Protect blocks the install ("App blocked to protect your device"): install the receiver from a computer with ADB, with the steps on the GitHub page. The Android app does not tell the user to turn off Play Protect, because Google Play can reject an app that helps users get around a security protection. The receiver README keeps the Play Protect steps. The iOS app still has the old hint (`guide4.blocked`).
 5. Turn on the mouse service, with the "Allow restricted settings" hint for a gray switch.
 6. Enter the code from the TV. The drawing shows dots, not digits. The phone looks for the receiver every 3 s from step 4. When the receiver asks for its code, the guide moves on to step 6 by itself, and the code dialog opens over it. When the mouse is ready, the guide closes.
 
@@ -461,7 +486,7 @@ The Preferences screen uses the remote background (gradient, accent light, grain
 
 ### Content
 
-Five cards, each with a small section title above it (13 pt, semibold, muted, upper case):
+Six cards, each with a small section title above it (13 pt, semibold, muted, upper case):
 
 1. Appearance
    - Theme: System, Dark or Light. Default Dark. A segmented control in a glass track (a pill, 44 pt high). Each segment has an icon (auto, moon, sun) and a label. The selected segment is a raised body (see "Raised buttons") with a 1.5 pt accent border.
@@ -475,10 +500,13 @@ Five cards, each with a small section title above it (13 pt, semibold, muted, up
    - Haptics (on or off). Default on.
    - Press sound (on or off). Default off. A soft click, like a computer mouse, on each button press (`tap.wav`, made by `tools/make_tap.py`: a noise burst through resonators at 3.2 and 1.4 kHz, about 15 ms, peak -4 dBFS). When the user turns the sound on, the app plays the tap once. Both apps play it on the media volume: Android with SoundPool (usage game), iOS with AVAudioPlayer (category playback, mixed with other audio). The user turned the sound on, so silent mode and the ringer or system sound volume do not mute it. Music from other apps keeps playing.
    - Keep screen on while the remote is open. Default off.
-4. Pointer
+4. IR buttons (Android only)
+   - IR buttons (on or off). Default off. See "IR buttons".
+   - When on: one row for each button, with its icon in the leading tile, "IR button 1" as the title, and the code that it sends as the detail ("Samsung TV, Power", "NEC 04 08" or "Not programmed"). A tap opens a dialog with the icon grid (21 generic icons: numbers 1 to 3, Power, Play or pause, Stop, four arrows, Volume up, Volume down, Mute, Channel up, Channel down, Input, Menu, Home, Fan, Light, Star) and Program (or Change code), which opens the training sheet. A new icon applies at once.
+5. Pointer
    - Gyro speed: slider from 0.5 to 3.0. Default 1.0.
    - Touch pad speed: slider from 0.5 to 3.0. Default 1.0.
-5. Controller
+6. Controller
    - Controller layout: opens the layout editor (see Controller mode).
 
 Switches and sliders use the accent color.
@@ -494,7 +522,7 @@ Five tiles in one row, inside the Appearance card.
 - A press scales the tile to 0.97 (press spring). The tile does not move other content.
 - Screen readers: each tile is a radio button with its color name, and the selected tile says "selected".
 
-The app keeps every setting between starts: the items above, the Gyro switch of the Mouse screen (default on), and the controller layout (saved when you tap Done in the editor).
+The app keeps every setting between starts: the items above, the icon and the code of each IR button, the Gyro switch of the Mouse screen (default on), and the controller layout (saved when you tap Done in the editor).
 
 ## Help and About
 

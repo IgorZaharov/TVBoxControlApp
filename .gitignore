@@ -40,3 +40,7 @@ signing/
 
 # Kotlin compiler sessions
 .kotlin/
+
+# Local build outputs and JVM crash logs
+build-out/
+hs_err_pid*.log

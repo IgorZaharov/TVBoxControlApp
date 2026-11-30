@@ -54,6 +54,8 @@ The app and the widget share data in two places:
 - The App Group UserDefaults: saved boxes, pinned certificate fingerprints, preferences, and the controller layout. On the first start after an update, the app copies the values of older builds from its standard UserDefaults.
 - The keychain group: the client key and certificate. On the first start after an update, the app moves the items of older builds to this group. The widget only reads them. It never pairs and never makes a new key.
 
+Each bundle has a privacy manifest: `Resources/PrivacyInfo.xcprivacy` for the app and `Widget/PrivacyInfo.xcprivacy` for the widget. They declare no tracking, no collected data, and the reasons for `UserDefaults` (CA92.1 for the app's own data, 1C8F.1 for the App Group). App Store Connect refuses a build without them. If the code starts to use another required reason API, for example file timestamps or the system boot time, add it to both files.
+
 The widget lists each paired box that the app connected to at least once, the most recent first. Forget in Devices removes a box from the widget too.
 
 The app icon set is empty. Add a 1024 x 1024 PNG to `Resources/Assets.xcassets/AppIcon.appiconset` before you publish the app.
