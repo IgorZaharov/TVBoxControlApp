@@ -2,7 +2,7 @@
 
 Effective date: November 25, 2026
 
-These Terms of Use ("terms") are an agreement between you and <DEVELOPER_NAME> ("we", "us") for the Tiny TVBox Remote Control mobile app and the TVBox Remote Receiver companion app (together, "the app"). If you install or use the app, you agree to these terms. If you do not agree, do not use the app.
+These Terms of Use ("terms") are an agreement between you and Igor Zakharov ("we", "us") for the Tiny TVBox Remote Control mobile app and the TVBox Remote Receiver companion app (together, "the app"). If you install or use the app, you agree to these terms. If you do not agree, do not use the app.
 
 ## 1. What the app does
 
@@ -73,8 +73,8 @@ If we change these terms, we publish the new version at the same address and cha
 
 ## 13. Law
 
-The laws of <JURISDICTION> apply to these terms, except their conflict of law rules. This does not remove protections that the consumer law of your country gives you.
+The laws of Ukraine apply to these terms, except their conflict of law rules. This does not remove protections that the consumer law of your country gives you.
 
 ## 14. Contact
 
-If you have questions about these terms, write to <CONTACT_EMAIL>.
+If you have questions about these terms, write to <igor.zakharov.dev@gmail.com>.

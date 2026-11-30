@@ -2,7 +2,7 @@
 
 Effective date: November 25, 2026
 
-This Privacy Policy applies to the Tiny TVBox Remote Control mobile app and to the TVBox Remote Receiver companion app (together, "the app"). The app is published by <DEVELOPER_NAME> ("we", "us").
+This Privacy Policy applies to the Tiny TVBox Remote Control mobile app and to the TVBox Remote Receiver companion app (together, "the app"). The app is published by Igor Zakharov ("we", "us").
 
 ## Summary
 
@@ -60,7 +60,7 @@ The app does not collect personal data from anyone, children included.
 
 ## Third parties
 
-The app contains no third-party services for advertising, analytics, crash reports, or tracking. The app store from which you got the app can collect data under its own privacy policy. We do not receive that data, except anonymous totals that the store gives to all developers (for example, the number of downloads).
+The app contains no third-party services for advertising, analytics, crash reports, or tracking. When you install the receiver from the app, the phone or the TV box downloads the receiver file from GitHub (github.com). GitHub receives your IP address, as for any download, under the GitHub Privacy Statement. We do not receive this data. The app store from which you got the app can collect data under its own privacy policy. We do not receive that data, except anonymous totals that the store gives to all developers (for example, the number of downloads).
 
 ## Changes to this policy
 
@@ -68,4 +68,4 @@ If we change this policy, we publish the new version at the same address and cha
 
 ## Contact
 
-If you have questions about this policy, write to <CONTACT_EMAIL>.
+If you have questions about this policy, write to <igor.zakharov.dev@gmail.com>.
