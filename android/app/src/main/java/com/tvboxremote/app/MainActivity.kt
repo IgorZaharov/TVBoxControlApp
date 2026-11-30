@@ -22,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +46,7 @@ import com.tvboxremote.app.ui.HelpScreen
 import com.tvboxremote.app.ui.KeyboardSheet
 import com.tvboxremote.app.ui.PairingStatusDialog
 import com.tvboxremote.app.ui.MediaKeysSheet
+import com.tvboxremote.app.ui.IrProgramSheet
 import com.tvboxremote.app.ui.MenuItem
 import com.tvboxremote.app.ui.MouseScreen
 import com.tvboxremote.app.ui.Palette
@@ -138,6 +140,8 @@ private fun App(vm: MainViewModel) {
     var screen by rememberSaveable { mutableStateOf(Screen.REMOTE) }
     var keyboardOpen by remember { mutableStateOf(false) }
     var mediaOpen by remember { mutableStateOf(false) }
+    // The IR button that the training sheet programs, or null when the sheet is closed.
+    var irProgram by rememberSaveable { mutableStateOf<Int?>(null) }
     val snackbar = remember { SnackbarHostState() }
 
     Haptics.enabled = prefs.haptics
@@ -196,6 +200,9 @@ private fun App(vm: MainViewModel) {
                     onMouse = { screen = if (vm.isConnected) Screen.MOUSE else Screen.DEVICES },
                     onController = { screen = if (vm.isConnected) Screen.CONTROLLER else Screen.DEVICES },
                     onOpenDevices = { screen = Screen.DEVICES },
+                    irSlots = prefs.irSlots.takeIf { prefs.irButtons && vm.ir.available },
+                    onIrSend = vm::sendIr,
+                    onIrProgram = { irProgram = it },
                     onMenu = { item ->
                         when (item) {
                             MenuItem.DEVICES -> screen = Screen.DEVICES
@@ -210,6 +217,8 @@ private fun App(vm: MainViewModel) {
                 Screen.MOUSE -> MouseScreen(vm, onDone = { screen = Screen.REMOTE }, onBluetooth = { screen = Screen.DEVICES })
                 Screen.PREFERENCES -> PreferencesScreen(
                     prefs, vm::updatePreferences,
+                    hasIrEmitter = vm.ir.available,
+                    onIrProgram = { irProgram = it },
                     onControllerLayout = { screen = Screen.CONTROLLER_LAYOUT },
                     onBack = { screen = Screen.REMOTE },
                 )
@@ -253,7 +262,7 @@ private fun App(vm: MainViewModel) {
             else -> TourScreen.OTHER
         },
         wifiBoxes = wifiBoxes.size,
-        dialogOpen = ui.codeRequest != null || ui.pairingStatus != null || keyboardOpen || mediaOpen,
+        dialogOpen = ui.codeRequest != null || ui.pairingStatus != null || keyboardOpen || mediaOpen || irProgram != null,
         boxName = (ui.link as? Link.Connected)?.name.orEmpty(),
         onFinishTour = vm::finishTour,
         onFinishMouseTour = vm::finishMouseTour,
@@ -271,6 +280,22 @@ private fun App(vm: MainViewModel) {
     }
     if (mediaOpen) {
         MediaKeysSheet(onKey = ::key, onDismiss = { mediaOpen = false })
+    }
+    val irIndex = irProgram
+    val irSlot = irIndex?.let { prefs.irSlots.getOrNull(it) }
+    if (irIndex != null && irSlot != null) key(irIndex) {
+        // The key gives each button its own form state.
+        IrProgramSheet(
+            index = irIndex,
+            slot = irSlot,
+            hasEmitter = vm.ir.available,
+            onTest = vm::sendIr,
+            onSave = { saved ->
+                vm.updatePreferences(prefs.copy(irSlots = prefs.irSlots.toMutableList().also { it[irIndex] = saved }))
+                irProgram = null
+            },
+            onDismiss = { irProgram = null },
+        )
     }
     val codeRequest = ui.codeRequest
     val pairingStatus = ui.pairingStatus

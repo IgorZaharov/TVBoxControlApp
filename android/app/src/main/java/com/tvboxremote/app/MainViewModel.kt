@@ -9,6 +9,8 @@ import android.bluetooth.BluetoothDevice
 import android.os.Build
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
+import com.tvboxremote.app.ir.IrBlaster
+import com.tvboxremote.app.ir.IrCode
 import androidx.lifecycle.viewModelScope
 import com.tvboxremote.app.atv.AtvPairing
 import com.tvboxremote.app.atv.AtvRemoteSession
@@ -971,6 +973,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updatePreferences(p: Preferences) = store.updatePreferences(p)
+
+    /** The IR emitter of the phone, for the three IR buttons (Preferences, "IR buttons"). */
+    val ir = IrBlaster(app)
+
+    /** Sends an IR code with the phone. The IR buttons work without a box, so this does not need a connection. */
+    fun sendIr(code: IrCode) {
+        signal()
+        ir.send(code) { ok -> if (!ok) notify(str(R.string.ir_send_failed)) }
+    }
 
     private fun notify(message: String) {
         _messages.trySend(message)

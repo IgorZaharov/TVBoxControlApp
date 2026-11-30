@@ -51,6 +51,8 @@ import com.tvboxremote.app.Link
 import com.tvboxremote.app.R
 import com.tvboxremote.app.Transport
 import com.tvboxremote.app.UiState
+import com.tvboxremote.app.ir.IrCode
+import com.tvboxremote.app.ir.IrSlot
 import com.tvboxremote.app.remote.RemoteKey
 import kotlinx.coroutines.flow.Flow
 
@@ -72,6 +74,10 @@ fun RemoteScreen(
     onController: () -> Unit,
     onOpenDevices: () -> Unit,
     onMenu: (MenuItem) -> Unit,
+    /** The three IR buttons, or null when they are off or the phone has no IR emitter. */
+    irSlots: List<IrSlot>? = null,
+    onIrSend: (IrCode) -> Unit = {},
+    onIrProgram: (Int) -> Unit = {},
 ) {
     ProvideTilt {
         Box(
@@ -109,8 +115,16 @@ fun RemoteScreen(
                 Spacer(Modifier.height(16.dp))
                 // The signal line sits in the middle of the free height between the top row and the D-pad.
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val length = (maxHeight - 32.dp).coerceIn(24.dp, 64.dp)
-                    SignalLine(signals, length = length)
+                    // With the IR buttons on a short screen, the free height can be too small for the line.
+                    if (maxHeight >= 40.dp) {
+                        val length = (maxHeight - 32.dp).coerceIn(24.dp, 64.dp)
+                        SignalLine(signals, length = length)
+                    }
+                }
+                // The IR buttons (docs/UI_SPEC.md, "IR buttons") sit directly above the D-pad, in thumb reach.
+                if (irSlots != null) {
+                    IrButtonRow(irSlots, onSend = onIrSend, onProgram = onIrProgram)
+                    Spacer(Modifier.height(16.dp))
                 }
                 DPad(
                     onArrow = {
