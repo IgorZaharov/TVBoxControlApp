@@ -31,7 +31,7 @@ The [legal](legal) folder has the privacy policy and the terms of use for the ap
 
 ## Build the Android apps
 
-You need JDK 17 and the Android SDK (platform 35). Run these commands in the `android` folder.
+You need JDK 17 and the Android SDK (platforms 35 and 36). The phone app builds with platform 36, the receiver with platform 35. Run these commands in the `android` folder.
 
 ```
 ./gradlew :app:assembleDebug :receiver:assembleDebug

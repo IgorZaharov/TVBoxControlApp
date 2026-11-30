@@ -431,7 +431,7 @@ A full-screen dim with one card (the coach card style, see "First-run tutorial")
 1. Open Google Play on the TV.
 2. Install Downloader by AFTVnews.
 3. Type the address: the phone's address in 24 sp monospace with an accent outline, and "Waiting for the box". "Let the phone type it" uses Type link on the box. When the box downloads the file, the guide moves on to step 4 by itself.
-4. Select Install, and allow Downloader to install unknown apps if the TV asks. Under the text, a muted hint tells what to do if Google Play Protect blocks the install ("App blocked to protect your device"): turn off Scan apps with Play Protect, install again, then turn the scan back on.
+4. Select Install, and allow Downloader to install unknown apps if the TV asks. Under the text, a muted hint tells what to do if Google Play Protect blocks the install ("App blocked to protect your device"): install the receiver from a computer with ADB, with the steps on the GitHub page. The Android app does not tell the user to turn off Play Protect, because Google Play can reject an app that helps users get around a security protection. The receiver README keeps the Play Protect steps. The iOS app still has the old hint (`guide4.blocked`).
 5. Turn on the mouse service, with the "Allow restricted settings" hint for a gray switch.
 6. Enter the code from the TV. The drawing shows dots, not digits. The phone looks for the receiver every 3 s from step 4. When the receiver asks for its code, the guide moves on to step 6 by itself, and the code dialog opens over it. When the mouse is ready, the guide closes.
 

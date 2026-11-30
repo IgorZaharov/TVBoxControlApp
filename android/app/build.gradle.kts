@@ -17,12 +17,12 @@ android {
     }
 
     namespace = "com.tvboxremote.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.tvboxremote.app"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         // Grows from build to build, so each build upgrades the one before it (android/build.gradle.kts).
         versionCode = rootProject.extra["appVersionCode"] as Int
         versionName = "1.0.0"
