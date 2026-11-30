@@ -1,0 +1,6 @@
+# GitHub Pages site: support page, privacy policy and terms of use.
+# .github/workflows/pages.yml copies legal/*.md in as privacy.md and terms.md, then builds this folder.
+title: Tiny TVBox Remote Control
+description: Support, privacy policy and terms of use
+theme: jekyll-theme-primer
+lang: en
