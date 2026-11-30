@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest of the app. App Store Connect refuses a build that uses a
+  "required reason API" without a declared reason.
+  - No tracking, no tracking domains, no collected data (see legal/PRIVACY_POLICY.md).
+  - UserDefaults: CA92.1 = data that only this app reads (the standard defaults that older
+    builds used). 1C8F.1 = data shared with the widget through the App Group
+    group.com.tvboxremote.shared (Sources/Shared/SharedConfig.swift).
+  If the code starts to use another required reason API (file timestamps, system boot
+  time, disk space, active keyboards), add it here and in Widget/PrivacyInfo.xcprivacy.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

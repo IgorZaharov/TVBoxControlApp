@@ -19,6 +19,12 @@ targets:
       # Sources/Shared (protocol, security, storage, theme, strings) is compiled by the widget too.
       - path: Sources
       - path: Resources
+        excludes:
+          - PrivacyInfo.xcprivacy
+      # The privacy manifest must be a resource of the app bundle. Listed alone, so that the
+      # build phase does not depend on the XcodeGen version knowing the .xcprivacy type.
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - target: TVBoxRemoteWidget
         embed: true
@@ -76,6 +82,10 @@ targets:
     sources:
       - path: Sources/Shared
       - path: Widget
+        excludes:
+          - PrivacyInfo.xcprivacy
+      - path: Widget/PrivacyInfo.xcprivacy
+        buildPhase: resources
     info:
       path: Generated/Widget-Info.plist
       properties:
