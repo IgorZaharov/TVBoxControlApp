@@ -2,7 +2,7 @@
 
 Effective date: November 25, 2026
 
-This Privacy Policy applies to the Tiny TVBox Remote Control mobile app and to the TVBox Remote Receiver companion app (together, "the app"). The app is published by <DEVELOPER_NAME> ("we", "us").
+This Privacy Policy applies to the Tiny TVBox Remote Control mobile app and to the TVBox Remote Receiver companion app (together, "the app"). The app is published by Igor Zakharov ("we", "us").
 
 ## Summary
 
@@ -68,4 +68,4 @@ If we change this policy, we publish the new version at the same address and cha
 
 ## Contact
 
-If you have questions about this policy, write to <CONTACT_EMAIL>.
+If you have questions about this policy, write to igor.zakharov.dev@gmail.com.
