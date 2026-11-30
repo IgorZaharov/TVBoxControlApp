@@ -22,8 +22,8 @@ python tools/store_art/build_store_art.py
 These items stop the upload or the review. Fix them first.
 
 1. Make sure that the build has the privacy manifests. The app uses `UserDefaults`, which Apple calls a "required reason API". If the build has no `PrivacyInfo.xcprivacy` file that gives the reason, App Store Connect refuses the build (error ITMS-91053). The manifests are `ios/Resources/PrivacyInfo.xcprivacy` (app) and `ios/Widget/PrivacyInfo.xcprivacy` (widget), and `ios/project.yml` adds them to the bundles. If you use a new required reason API in the code, add it to both files.
-2. Replace `<DEVELOPER_NAME>` and `<CONTACT_EMAIL>` in `legal/PRIVACY_POLICY.md` and `legal/TERMS_OF_USE.md`. Then put both documents on a public web page, for example with GitHub Pages. You need the address in step 4.
-3. Make a support page with a contact email address. A GitHub issues page needs a GitHub account, so reviewers can reject it as the only contact.
+2. The privacy policy and the terms of use are public: https://igorzaharov.github.io/TVBoxControlApp/privacy/ and https://igorzaharov.github.io/TVBoxControlApp/terms/. The Pages workflow (`.github/workflows/pages.yml`) publishes them from `legal/` each time they change on `main`.
+3. The support page is public: https://igorzaharov.github.io/TVBoxControlApp/. It has the contact email (igor.zakharov.dev@gmail.com) and answers to common questions. Its source is `site/index.md`.
 4. Test the iOS app on a real TV box. The README says that no app was tested on a box yet. The reviewer can reject an app that does not work as the description says.
 5. Make sure that the screenshots show the real app. The phone screens in the screenshots are drawn from `docs/UI_SPEC.md`. Apple rejects screenshots that do not show the app as it is (guideline 2.3.3). Compare each screenshot with the app on an iPhone. If a screen is different, take a screenshot on the iPhone, save it as `tools/store_art/real/<en or uk>/<name>.png`, and run the build script again. The real screenshot then replaces the drawn screen inside the phone frame. The names are `remote`, `pairing`, `keyboard`, `mouse`, `controller`, and `widgets`.
 6. Record a short demo video (1 to 3 minutes) on a real TV box. Upload it as an unlisted video and keep the link for step 5 (App Review Information). The reviewer does not have a TV box, so without the video the review takes longer or fails.
@@ -105,7 +105,7 @@ Open App Privacy.
 
 | Field | Value |
 |---|---|
-| Privacy Policy URL | The public address of `legal/PRIVACY_POLICY.md` from step 0 |
+| Privacy Policy URL | `https://igorzaharov.github.io/TVBoxControlApp/privacy/` |
 | Privacy Choices URL | Leave it empty |
 | Data collection | Click Get Started, then select "No, we do not collect data from this app". Publish. |
 
@@ -277,7 +277,7 @@ Apple guideline 2.3.7 does not allow trademarked terms in metadata only to get s
 
 | Field | Value |
 |---|---|
-| Support URL | Your support page from step 0 |
+| Support URL | `https://igorzaharov.github.io/TVBoxControlApp/` |
 | Marketing URL | Optional. Leave it empty, or use the same page. |
 
 ### Version and Copyright
@@ -285,7 +285,7 @@ Apple guideline 2.3.7 does not allow trademarked terms in metadata only to get s
 | Field | Value |
 |---|---|
 | Version | `1.0.0` (the same as `MARKETING_VERSION` in `ios/project.yml`) |
-| Copyright | `2026 <your legal name or company>` |
+| Copyright | `2026 Igor Zakharov` |
 | Routing App Coverage File | Not needed |
 
 ### Build

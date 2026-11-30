@@ -1,0 +1,59 @@
+# Publishes the support page, the privacy policy and the terms of use with GitHub Pages:
+#   https://igorzaharov.github.io/TVBoxControlApp/          support
+#   https://igorzaharov.github.io/TVBoxControlApp/privacy/  privacy policy (legal/PRIVACY_POLICY.md)
+#   https://igorzaharov.github.io/TVBoxControlApp/terms/    terms of use (legal/TERMS_OF_USE.md)
+# The App Store and Google Play listings link to these addresses. Do not change the permalinks.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "legal/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the legal documents to the site
+        run: |
+          mkdir -p build-site
+          cp -r site/. build-site/
+          {
+            printf -- '---\ntitle: Privacy Policy\npermalink: /privacy/\n---\n\n'
+            cat legal/PRIVACY_POLICY.md
+          } > build-site/privacy.md
+          {
+            printf -- '---\ntitle: Terms of Use\npermalink: /terms/\n---\n\n'
+            sed 's#(PRIVACY_POLICY.md)#(../privacy/)#g' legal/TERMS_OF_USE.md
+          } > build-site/terms.md
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./build-site
+          destination: ./_site
+
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

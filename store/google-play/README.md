@@ -24,7 +24,7 @@ These items stop the release or the review. Fix them first.
 
 1. Target API level 36: done. Since August 31, 2026, Google Play accepts new apps only if they target Android 16 (API level 36) or higher. `android/app/build.gradle.kts` now has `compileSdk = 36` and `targetSdk = 36`. Android 16 changes some behavior for these apps. On a large screen (a tablet or an open foldable), it ignores the portrait lock, so the remote can turn to landscape. Test the app on an Android 16 phone, and on a tablet if you can. The receiver (`android/receiver`) still targets API 35. It is not on Google Play, so the rule does not apply to it.
 2. Play Protect instructions: done. The hint `guide4_blocked` in the receiver install guide no longer tells the user to turn off Play Protect. It now tells the user to install the receiver with ADB and gives the GitHub address. Google's Device and Network Abuse policy does not allow apps that help users get around security protections, and a reviewer could read the old hint that way. The receiver README on GitHub still has the Play Protect steps.
-3. Replace `<DEVELOPER_NAME>` and `<CONTACT_EMAIL>` in `legal/PRIVACY_POLICY.md`. Then put it on a public web page, for example with GitHub Pages. You need the address in step 4.
+3. The privacy policy is public: https://igorzaharov.github.io/TVBoxControlApp/privacy/. The support page is https://igorzaharov.github.io/TVBoxControlApp/. The Pages workflow (`.github/workflows/pages.yml`) publishes them from `legal/` and `site/`.
 4. Test the Android app on a real TV box, over Wi-Fi and over Bluetooth. The README says that no app was tested on a box yet.
 5. Make sure that the screenshots show the real app. The phone screens are drawn from `docs/UI_SPEC.md`. Google can remove a listing with screenshots that do not show the app as it is. If a screen is different, take a screenshot on the phone, save it as `tools/store_art/real/<en or uk>/<name>.png`, and run the build script again. The names for Google Play are `remote`, `devices`, `keyboard`, `mouse`, `controller`, `ir`, and `widgets`.
 6. Make the app bundle. The Release workflow (`.github/workflows/release.yml`) signs `app-release.aab` with your upload key. See `docs/RELEASE_SIGNING.md`. Each upload needs a higher version code than the one before.
@@ -220,9 +220,9 @@ Open Grow users, then Store presence, then Store settings.
 | App or game | App | |
 | Category | Tools | Other remote control apps are in Tools. |
 | Tags | Up to 5 tags that match the app, for example remote control and TV tags | Click Manage tags and select from Google's list. |
-| Email address | Your support email | Required. Users see it on the listing. |
+| Email address | `igor.zakharov.dev@gmail.com` | Required. Users see it on the listing. |
 | Phone number | Leave it empty | Optional |
-| Website | Your support page | Optional, but it helps users trust the app. |
+| Website | `https://igorzaharov.github.io/TVBoxControlApp/` | Optional, but it helps users trust the app. |
 | External marketing | On | Google can show the app in ads outside Google Play. |
 
 ## 4. App content
@@ -231,7 +231,7 @@ Open Policy and programs, then App content. Fill every declaration. The Dashboar
 
 | Declaration | Answer | Note |
 |---|---|---|
-| Privacy policy | The public address of `legal/PRIVACY_POLICY.md` from step 0 | Required for every app |
+| Privacy policy | `https://igorzaharov.github.io/TVBoxControlApp/privacy/` | Required for every app |
 | App access | All functionality is available without any access restrictions | The app has no login. |
 | Ads | No, my app does not contain ads | |
 | Content rating | See "Content rating" below | |
